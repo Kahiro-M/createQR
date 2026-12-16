@@ -1,0 +1,1 @@
+pyinstaller --onefile --noconsole --icon=icon.ico createQR.py -n createQR
