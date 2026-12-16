@@ -82,15 +82,24 @@ def main():
     else:
         csv_path = select_csv()
     if csv_path is None:
+        sg.popup("入力ファイルが選択されていません。", title="error")
+        return
+    if os.path.isfile(csv_path) is False:
+        sg.popup("選択されたファイルが存在しません。", title="error")
         return
 
     df = pd.read_csv(csv_path)
     df_name = df['name']
     df_url = df['url']    
 
+    # 対象データ個数の桁数算出
+    digits = len(str(len(df)))
+
     # make QR code
     for number in range(int(len(df))):
-        qr_generator(str(1000+number),df_name[number],df_url[number])  
+        # 桁数に合わせて0埋め
+        num = str(number).zfill(digits)
+        qr_generator(num, df_name[number], df_url[number])  
     sg.popup("QRコードの生成が完了しました", title="完了")
 
 if __name__ == '__main__':
