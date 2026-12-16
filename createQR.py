@@ -6,6 +6,7 @@ import PySimpleGUI as sg
 from PIL import Image, ImageDraw, ImageFont
 from datetime import datetime
 from pathlib import Path
+import shutil
 
 def add_margin(pil_img, top, right, bottom, left, color):
     width, height = pil_img.size
@@ -106,6 +107,10 @@ def main():
         # 桁数に合わせて0埋め
         num = str(number).zfill(digits)
         qr_generator(num, df_name[number], df_url[number], output_dir=dir_name)  
+
+    # ビューアーのHTMLファイルを出力先フォルダにコピー
+    viewer_html = Path(__file__).resolve().parent / "QR.html"
+    shutil.copy(viewer_html, folder / viewer_html.name)
 
     if len(sys.argv) == 1:
         if folder.is_dir():
