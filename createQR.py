@@ -42,10 +42,9 @@ def qr_generator(number,name,url,output_dir='output'):
 
     font_path = 'C:\Windows\Fonts\meiryo.ttc' # Windows font path to use Japanese  
     font = ImageFont.truetype(font_path, 20)
-    num = number
 
     draw.text((15, draw_h), name, font=font, fill='#000000')      
-    img_add.save(os.path.join(output_dir, number + '.png'), quality=95)
+    img_add.save(os.path.join(output_dir, number +'_' + name + '.png'), quality=95)
 
 def select_csv():
     sg.change_look_and_feel('Light Blue 2')
