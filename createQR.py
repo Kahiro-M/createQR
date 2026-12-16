@@ -106,11 +106,13 @@ def main():
         # 桁数に合わせて0埋め
         num = str(number).zfill(digits)
         qr_generator(num, df_name[number], df_url[number], output_dir=dir_name)  
-    if folder.is_dir():
-        os.startfile(str(folder))
-    else:
-        raise FileNotFoundError(f"フォルダが見つかりません: {folder}")
-    sg.popup("QRコードの生成が完了しました", title="完了")
+
+    if len(sys.argv) == 1:
+        if folder.is_dir():
+            os.startfile(str(folder))
+            sg.popup("QRコードの生成が完了しました", title="完了")
+        else:
+            raise FileNotFoundError(f"フォルダが見つかりません: {folder}")
 
 if __name__ == '__main__':
     main()
