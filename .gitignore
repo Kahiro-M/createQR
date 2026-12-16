@@ -222,3 +222,4 @@ config.ini
 .vscode/launch.json
 
 output/*
+QR生成_*/*

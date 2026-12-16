@@ -4,6 +4,8 @@ import pandas as pd
 import qrcode
 import PySimpleGUI as sg
 from PIL import Image, ImageDraw, ImageFont
+from datetime import datetime
+from pathlib import Path
 
 def add_margin(pil_img, top, right, bottom, left, color):
     width, height = pil_img.size
@@ -93,12 +95,21 @@ def main():
 
     # 対象データ個数の桁数算出
     digits = len(str(len(df)))
+    # 出力先フォルダ名にタイムスタンプを付与
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dir_name = 'QR生成_' + timestamp
+    folder = Path(dir_name)
+    folder.mkdir(parents=True, exist_ok=True)
 
     # make QR code
     for number in range(int(len(df))):
         # 桁数に合わせて0埋め
         num = str(number).zfill(digits)
-        qr_generator(num, df_name[number], df_url[number])  
+        qr_generator(num, df_name[number], df_url[number], output_dir=dir_name)  
+    if folder.is_dir():
+        os.startfile(str(folder))
+    else:
+        raise FileNotFoundError(f"フォルダが見つかりません: {folder}")
     sg.popup("QRコードの生成が完了しました", title="完了")
 
 if __name__ == '__main__':
