@@ -1,1 +1,1 @@
-pyinstaller --onefile --noconsole --icon=icon.ico  --add-data "QR.html;." createQR.py -n createQR
+pyinstaller --onefile --noconsole --icon=icon.ico createQR.py -n createQR
