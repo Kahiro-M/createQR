@@ -7,7 +7,71 @@ from PIL import Image, ImageDraw, ImageFont
 from datetime import datetime
 from pathlib import Path
 import shutil
+from html import escape
+import mimetypes
 
+# 画像ファイルのパスのリストを受け取り、HTMLファイルを生成する
+def create_image_gallery(image_paths: list[Path], output_path: Path) -> None:
+    # HTMLのimgタグを生成
+    items = []
+    for path in image_paths:
+        mime_type, _ = mimetypes.guess_type(path.name)
+        if not mime_type or not mime_type.startswith("image/"):
+            mime_type = "application/octet-stream"
+
+        name = escape(path.name)
+
+        items.append(
+            f'<figure>'
+            f'<figcaption>{name}</figcaption>'
+            f'<img src="{name}" alt="{name}">'
+            f'</figure>'
+        )
+
+    # HTMLテンプレートを作成
+    html_text = f"""<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>生成QR一覧</title>
+  <style>
+    body {{ font-family: sans-serif; }}
+    .gallery {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }}
+    figure {{ 
+      margin: 0; 
+      border: 1px solid #999;
+      padding: 3px;
+    }}
+    img {{
+      width: 100%;
+      object-fit: contain;
+      background: #f3f3f3;
+    }}
+    figcaption {{ 
+      overflow-wrap: anywhere;
+      text-align: center;
+      border-bottom: 1px solid #999;
+      padding-bottom: 3px;
+    }}
+  </style>
+</head>
+<body>
+  <h1>画像一覧</h1>
+  <div class="gallery">
+    {"".join(items)}
+  </div>
+</body>
+</html>
+"""
+
+    output_path.write_text(html_text, encoding="utf-8")
+
+# 余白追加
 def add_margin(pil_img, top, right, bottom, left, color):
     width, height = pil_img.size
     new_width = width + right + left
@@ -16,6 +80,7 @@ def add_margin(pil_img, top, right, bottom, left, color):
     result.paste(pil_img, (left, top))
     return result
 
+# QRコード生成
 def qr_generator(number,name,url,output_dir='output'):
     qr = qrcode.QRCode(
         version=2,
@@ -29,7 +94,7 @@ def qr_generator(number,name,url,output_dir='output'):
 
     img = qr.make_image(fill_color="black", back_color="white").convert('L')
 
-#   get the QR code image height to adjust the name position
+    # QRコード画像の高さを取得して、名前の位置を調整
     im_height = img.height
     if im_height <= 300:
         but_margin , draw_h = 50,  250
@@ -47,12 +112,14 @@ def qr_generator(number,name,url,output_dir='output'):
     font = ImageFont.truetype(font_path, 20)
 
     draw.text((15, draw_h), name, font=font, fill='#000000')      
-    img_add.save(os.path.join(output_dir, number +'_' + name + '.png'), quality=95)
+    output_path = os.path.join(output_dir, number +'_' + name + '.png')
+    img_add.save(output_path, quality=95)
+    return Path(output_path)
 
 def select_csv():
     sg.change_look_and_feel('Light Blue 2')
     layout = [[sg.Text('Data'),
-               sg.InputText('(file path)', key='filepath'),
+               sg.InputText('input.csv', key='filepath'),
                sg.FilesBrowse('Select a file', target='filepath',
                               file_types=(('csv file', '.csv'),))],
               [sg.Submit(), sg.Cancel()]
@@ -73,12 +140,7 @@ def select_csv():
     return filepath
 
 def main():
-    # make the folder to put QR code if don't exist.
-    new_path = "output"
-    if not os.path.exists(new_path):
-        os.mkdir(new_path)
-
-    # get urls and name for csv
+    # URLと名前のCSVファイルを指定する
     if sys.argv[1:]:
         csv_path = sys.argv[1]
     else:
@@ -96,21 +158,25 @@ def main():
 
     # 対象データ個数の桁数算出
     digits = len(str(len(df)))
+
     # 出力先フォルダ名にタイムスタンプを付与
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     dir_name = 'QR生成_' + timestamp
     folder = Path(dir_name)
     folder.mkdir(parents=True, exist_ok=True)
 
-    # make QR code
+    # QRコードを生成して出力先フォルダに保存
+    output_img_paths = []
     for number in range(int(len(df))):
         # 桁数に合わせて0埋め
         num = str(number).zfill(digits)
-        qr_generator(num, df_name[number], df_url[number], output_dir=dir_name)  
+        output_path = qr_generator(num, df_name[number], df_url[number], output_dir=dir_name)
+        output_img_paths.append(output_path)
 
     # ビューアーのHTMLファイルを出力先フォルダにコピー
     viewer_html = Path(__file__).resolve().parent / "QR.html"
-    shutil.copy(viewer_html, folder / viewer_html.name)
+    create_image_gallery(output_img_paths, folder / viewer_html.name)
+    # shutil.copy(viewer_html, folder / viewer_html.name)
 
     if len(sys.argv) == 1:
         if folder.is_dir():
