@@ -84,7 +84,7 @@ def add_margin(pil_img, top, right, bottom, left, color):
 def qr_generator(number='00',name='sample',url='https://example.com',over_text='',output_dir='output'):
     qr = qrcode.QRCode(
         version=2,
-        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
         box_size=9,
         border=4,
     )
@@ -100,21 +100,23 @@ def qr_generator(number='00',name='sample',url='https://example.com',over_text='
     font = ImageFont.truetype(font_path, font_size)
 
     # QRコード画像の高さを取得して、名前の位置を調整
-    im_height = img.height
-    if im_height <= 300:
-        but_margin , draw_h = 50,  250
-    elif im_height > 300 and im_height <= 350:
-        but_margin , draw_h = 83,  283
-    elif im_height > 350 and im_height <= 400:
-        but_margin , draw_h = 117,  317
-    else:
-        but_margin , draw_h = 150, 350
 
-    img_add = add_margin(img, -15, -15, but_margin, -15, '#ffffff')   
+    # コード画像の下部に全体の1割の余白追加
+    im_height = int(img.height*0.1)
+    draw_name_height = img.height
+
+    img_add = add_margin(
+        pil_img=img, 
+        top=0, 
+        right=0, 
+        bottom=int(im_height), 
+        left=0, 
+        color='#ffffff'
+    )   
     draw = ImageDraw.Draw(img_add)
 
     # nameを描画する
-    draw.text((15, draw_h), name, font=font, fill='#000000')
+    draw.text((15, draw_name_height), name, font=font, fill='#000000')
 
     # over_textを描画する
     bbox = draw.textbbox((0, 0), over_text, font=font)
