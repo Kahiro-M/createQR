@@ -81,7 +81,7 @@ def add_margin(pil_img, top, right, bottom, left, color):
     return result
 
 # QRコード生成
-def qr_generator(number,name,url,output_dir='output'):
+def qr_generator(number='00',name='sample',url='https://example.com',over_text='',output_dir='output'):
     qr = qrcode.QRCode(
         version=2,
         error_correction=qrcode.constants.ERROR_CORRECT_L,
@@ -93,6 +93,11 @@ def qr_generator(number,name,url,output_dir='output'):
     qr.make(fit=True)
 
     img = qr.make_image(fill_color="black", back_color="white").convert('L')
+
+    # 日本語フォントを指定する場合は、Windowsのフォントパスを使用する
+    font_path = 'C:\Windows\Fonts\meiryo.ttc'
+    font_size = 20
+    font = ImageFont.truetype(font_path, font_size)
 
     # QRコード画像の高さを取得して、名前の位置を調整
     im_height = img.height
@@ -108,10 +113,23 @@ def qr_generator(number,name,url,output_dir='output'):
     img_add = add_margin(img, -15, -15, but_margin, -15, '#ffffff')   
     draw = ImageDraw.Draw(img_add)
 
-    font_path = 'C:\Windows\Fonts\meiryo.ttc' # Windows font path to use Japanese  
-    font = ImageFont.truetype(font_path, 20)
+    # nameを描画する
+    draw.text((15, draw_h), name, font=font, fill='#000000')
 
-    draw.text((15, draw_h), name, font=font, fill='#000000')      
+    # over_textを描画する
+    bbox = draw.textbbox((0, 0), over_text, font=font)
+    text_width = bbox[2] - bbox[0]
+    text_height = bbox[3] - bbox[1]
+    x = (img.width - text_width) // 2
+    y = (img.height - text_height) // 2
+    padding = 6
+    draw.rectangle(
+        (x - padding, y - padding, x + text_width + padding, y + text_height + padding + font_size/2),
+        fill="white",
+    )
+    draw.text((x, y), over_text, font=font, fill="black")
+
+    # ファイル出力
     output_path = os.path.join(output_dir, number +'_' + name + '.png')
     img_add.save(output_path, quality=95)
     return Path(output_path)
@@ -153,8 +171,21 @@ def main():
         return
 
     df = pd.read_csv(csv_path)
-    df_name = df['name']
-    df_url = df['url']    
+    if 'url' in df.columns:
+        df_url = df['url']
+        df["new_col"] = ""
+    else:
+        sg.popup("入力ファイルに「url」が存在しません。", title="error")
+        return
+
+    if 'name' in df.columns:
+        df_name = df['name']
+    else:
+        df_name = df["new_col"]
+    if 'text' in df.columns:
+        df_text = df['text']
+    else:
+        df_text = df["new_col"]
 
     # 対象データ個数の桁数算出
     digits = len(str(len(df)))
@@ -170,13 +201,12 @@ def main():
     for number in range(int(len(df))):
         # 桁数に合わせて0埋め
         num = str(number).zfill(digits)
-        output_path = qr_generator(num, df_name[number], df_url[number], output_dir=dir_name)
+        output_path = qr_generator(number=num, name=df_name[number], url=df_url[number], over_text=df_text[number], output_dir=dir_name)
         output_img_paths.append(output_path)
 
     # ビューアーのHTMLファイルを出力先フォルダにコピー
     viewer_html = Path(__file__).resolve().parent / "QR.html"
     create_image_gallery(output_img_paths, folder / viewer_html.name)
-    # shutil.copy(viewer_html, folder / viewer_html.name)
 
     if len(sys.argv) == 1:
         if folder.is_dir():
